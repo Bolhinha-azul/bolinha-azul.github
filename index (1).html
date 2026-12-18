@@ -2597,7 +2597,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     }
 
     /* ---------- torneios ---------- */
-    var torEl = null, tTimer = 0, tTick = 0, meuPts = 0, jogoEl = null;
+    var torEl = null, tTimer = 0, tTick = 0, meuPts = 0, jogoEl = null, tQ = 0, jogoRef = null, respQ = -1;
     function mulb(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function questao(seed, i){
       var r = mulb(seed + i * 7919), a = 2 + Math.floor(r() * 12), b = 2 + Math.floor(r() * 12), o = Math.floor(r() * 3);
@@ -2615,15 +2615,36 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       var id = String(Date.now()) + Math.floor(Math.random() * 1000);
       room.emit('torneio', { t: 'abre', id: id, premio: premio }).catch(function(){ toast('Não consegui abrir o torneio.'); });
     }
-    function tFecha(){ T = null; clearTimeout(tTimer); clearInterval(tTick); if (torEl){ torEl.remove(); torEl = null; } pres({ pr: null, v: null, p: null, sai: null }); }
+    function tFecha(){ T = null; clearTimeout(tTimer); clearTimeout(tQ); clearInterval(tTick); jogoRef = null; if (torEl){ torEl.remove(); torEl = null; } pres({ pr: null, v: null, p: null, sai: null }); }
     function torCard(){
       if (!torEl){ torEl = el('div'); torEl.id = 'torCard'; document.body.appendChild(torEl); }
       torEl.innerHTML = ''; var c = el('div', 'card'); torEl.appendChild(c); return c;
     }
     function premioTxt(p){ return '1º: ' + nomeSkin(p.p1) + (p.p2 ? ' · 2º: ' + nomeSkin(p.p2) : ''); }
     function segundosRest(){ return Math.max(0, Math.ceil((T.fim - Date.now()) / 1000)); }
+    function rankJogo(){
+      return viewers().filter(function(p){ return T.jog.some(function(j){ return j.peer === p.peer && !T.saiu[j.peer]; }); }).map(function(p){
+        return { p: p, pts: T.modo === 'mat' ? ((T.pts && T.pts[p.peer]) | 0) : (p.presence.p | 0), t: (T.ult && T.ult[p.peer] != null) ? T.ult[p.peer] : 99 };
+      }).sort(function(a, b){ return b.pts - a.pts || a.t - b.t; });
+    }
+    function preencheRank(u){
+      u.innerHTML = ''; rankJogo().slice(0, 6).forEach(function(o){ var li = el('li'); li.appendChild(el('span', '', lim(o.p.presence.n) || 'Convidado')); li.appendChild(el('span', 'peq', o.pts + ' pts')); u.appendChild(li); });
+    }
+    function qTxt(){ return 'Pergunta ' + (Math.min(T.qi, 2) + 1) + ' de 3'; }
+    function jogoKeep(){
+      var t = $('#torTempo'); if (!t || !T || T.fase !== 'jogo') return false;
+      meuPts = (T.modo === 'mat' ? ((T.pts && T.pts[souPeer()]) | 0) : meuPts);
+      t.textContent = (T.modo === 'mat' ? qTxt() + ' · ' : '') + segundosRest() + 's · você: ' + meuPts + ' pts';
+      var u = $('#torRank'); if (u) preencheRank(u);
+      if (jogoRef && T.modo === 'mat'){
+        if (jogoRef.qi !== T.qi){ jogoRef.qi = T.qi; var Q = questao(T.seed, Math.min(T.qi, 2)); jogoRef.Q = Q; jogoRef.qt.textContent = Q.q + ' = ?'; jogoRef.inp.value = ''; }
+        jogoRef.msg.textContent = respQ === T.qi ? '✅ Resposta enviada! Esperando…' : (T.msg || '');
+      }
+      return true;
+    }
     function tRender(){
       if (!T) return;
+      if (T.fase === 'jogo' && torEl && torEl.dataset.k === T.id + 'jogo' + T.modo && jogoKeep()) return;
       var c = torCard(), eu = souPeer();
       if (T.fase === 'pronto'){
         c.appendChild(el('h2', '', 'Torneio!')); c.appendChild(el('p', 'peq', 'Prêmio · ' + premioTxt(T.premio)));
@@ -2644,19 +2665,27 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         });
         if (!dentro) c.appendChild(el('p', 'peq', 'Você não ficou pronto, então só assiste.'));
       } else if (T.fase === 'jogo'){
-        c.appendChild(el('h2', '', T.modo === 'mat' ? 'Matemática' : 'Cliques')); var tp = el('p', '', segundosRest() + 's · você: ' + meuPts + ' pts'); tp.id = 'torTempo'; c.appendChild(tp);
+        torEl.dataset.k = T.id + 'jogo' + T.modo; jogoRef = null;
+        c.appendChild(el('h2', '', T.modo === 'mat' ? 'Matemática' : 'Cliques')); var tp = el('p', '', ''); tp.id = 'torTempo'; c.appendChild(tp);
         if (meuNoTorneio()){
           if (T.modo === 'clique'){ var bc = el('button', 'cheio2 grande', 'CLIQUE!'); bc.addEventListener('pointerdown', function(e){ e.preventDefault(); meuPts++; pres({ p: meuPts }); notas([700 + (meuPts % 5) * 80], .03, 'square', .03); var t = $('#torTempo'); if (t) t.textContent = segundosRest() + 's · você: ' + meuPts + ' pts'; }); c.appendChild(bc); }
           else {
-            var qi = meuPts, Q = questao(T.seed, qi), qt = el('p', '', Q.q + ' = ?'); qt.style.cssText = 'font-size:30px;font-weight:800;text-align:center'; c.appendChild(qt);
-            var l = el('div', 'lin'), inp = el('input'); inp.id = 'torResp'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; l.appendChild(inp);
+            var Q0 = questao(T.seed, Math.min(T.qi, 2)), qt = el('p', '', Q0.q + ' = ?'); qt.style.cssText = 'font-size:30px;font-weight:800;text-align:center;margin:6px 0'; c.appendChild(qt);
+            var l = el('div', 'lin'), inp = el('input'); inp.id = 'torResp'; inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = 'Resposta'; l.appendChild(inp);
             var ok = el('button', 'cheio2', 'OK'); l.appendChild(ok); c.appendChild(l);
-            var env = function(){ var val = parseInt(inp.value, 10); if (isNaN(val)) return; if (val === Q.r){ meuPts++; pres({ p: meuPts }); notas([784, 1047], .06, 'square', .04); tRender(); } else { inp.value = ''; notas([160], .15, 'sawtooth', .04); } };
-            ok.addEventListener('click', env); inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') env(); }); setTimeout(function(){ inp.focus(); }, 30);
+            var mg = el('p', 'peq', T.msg || ''); c.appendChild(mg);
+            jogoRef = { qt: qt, inp: inp, msg: mg, qi: T.qi, Q: Q0 };
+            var env = function(){
+              if (!T || T.fase !== 'jogo' || respQ === T.qi) return;
+              var val = parseInt(inp.value, 10); if (isNaN(val)) return;
+              if (val === jogoRef.Q.r){ respQ = T.qi; notas([784, 1047], .06, 'square', .04); mg.textContent = '✅ Resposta enviada! Esperando…'; room.emit('torneio', { t: 'resp', id: T.id, q: T.qi }).catch(function(){}); inp.value = ''; }
+              else { inp.value = ''; notas([160], .15, 'sawtooth', .04); }
+            };
+            ok.addEventListener('pointerdown', function(e){ e.preventDefault(); });
+            ok.addEventListener('click', function(){ env(); inp.focus(); }); inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); env(); } }); setTimeout(function(){ inp.focus(); }, 30);
           }
         } else c.appendChild(el('p', 'peq', 'Você está assistindo.'));
-        var rk = viewers().filter(function(p){ return T.jog.some(function(j){ return j.peer === p.peer && !T.saiu[j.peer]; }); }).sort(function(a, b){ return (b.presence.p || 0) - (a.presence.p || 0); });
-        var u2 = el('ul'); rk.slice(0, 6).forEach(function(p){ var li = el('li'); li.appendChild(el('span', '', lim(p.presence.n) || 'Convidado')); li.appendChild(el('span', 'peq', (p.presence.p || 0) + ' pts')); u2.appendChild(li); }); c.appendChild(u2);
+        var u2 = el('ul'); u2.id = 'torRank'; c.appendChild(u2); jogoKeep();
       } else if (T.fase === 'fim'){
         c.appendChild(el('h2', '', 'Resultado')); var u3 = el('ul');
         T.rank.forEach(function(r, i){ var li = el('li'); li.appendChild(el('span', '', (i + 1) + 'º ' + lim(r.n))); li.appendChild(el('span', 'peq', r.p + ' pts')); u3.appendChild(li); }); if (!T.rank.length) u3.appendChild(el('li', 'peq', 'Ninguém terminou.')); c.appendChild(u3);
@@ -2683,6 +2712,12 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         });
         return;
       }
+      if (d.t === 'resp'){
+        if (!T || d.id !== T.id || !ehHost() || T.fase !== 'jogo' || T.modo !== 'mat' || (d.q | 0) !== T.qi || T.decidida === T.qi) return;
+        if (!T.jog.some(function(j){ return j.peer === m.peer; })) return;
+        T.decidida = T.qi; room.emit('torneio', { t: 'venceu', id: T.id, q: T.qi, peer: m.peer }).catch(function(){});
+        return;
+      }
       if (!T || d.id !== T.id || m.peer !== T.host) return;
       if (d.t === 'cancela'){ notif(d.m ? String(d.m).slice(0, 80) : 'Torneio cancelado.'); lado(false); tFecha(); return; }
       if (d.t === 'voto' && Array.isArray(d.jog)){
@@ -2690,20 +2725,29 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         if (ehHost()) agenda(10000, function(){
           var cm = 0, cc = 0; viewers().forEach(function(p){ if (T.jog.some(function(j){ return j.peer === p.peer; })){ if (p.presence.v === 'mat') cm++; if (p.presence.v === 'clique') cc++; } });
           var modo = cm === cc ? (Math.random() < .5 ? 'mat' : 'clique') : (cm > cc ? 'mat' : 'clique');
-          room.emit('torneio', { t: 'inicio', id: T.id, modo: modo, seed: Math.floor(Math.random() * 1e9), dur: modo === 'mat' ? 25 : 12 }).catch(function(){});
+          room.emit('torneio', { t: 'inicio', id: T.id, modo: modo, seed: Math.floor(Math.random() * 1e9), dur: modo === 'mat' ? 70 : 12 }).catch(function(){});
         });
         return;
       }
       if (d.t === 'inicio'){
-        T.modo = d.modo === 'clique' ? 'clique' : 'mat'; T.seed = (d.seed | 0); T.fase = 'jogo'; var dur = Math.min(60, Math.max(5, d.dur | 0)); T.fim = Date.now() + dur * 1000; meuPts = 0; pres({ p: 0 }); notas([784, 784, 1047], .1, 'square', .06); tRender();
-        if (ehHost()) agenda(dur * 1000, function(){
-          var rank = []; viewers().forEach(function(p){ var j = T.jog.filter(function(x){ return x.peer === p.peer; })[0]; if (j && !p.presence.sai) rank.push({ peer: p.peer, n: lim(p.presence.n), p: p.presence.p | 0 }); });
-          rank.sort(function(a, b){ return b.p - a.p; });
-          room.emit('torneio', { t: 'fim', id: T.id, rank: rank.slice(0, 16) }).catch(function(){});
-        });
+        T.modo = d.modo === 'clique' ? 'clique' : 'mat'; T.seed = (d.seed | 0); T.fase = 'jogo'; var dur = Math.min(90, Math.max(5, d.dur | 0)); T.fim = Date.now() + dur * 1000; meuPts = 0; T.qi = 0; T.pts = {}; T.ult = {}; T.msg = ''; respQ = -1; pres({ p: 0 }); notas([784, 784, 1047], .1, 'square', .06); tRender();
+        if (ehHost()){
+          agenda(dur * 1000, terminaJogo);
+          if (T.modo === 'mat') hostPergunta();
+        }
         return;
       }
-      if (d.t === 'fim' && Array.isArray(d.rank)){
+      if (d.t === 'venceu'){
+        if (T.fase !== 'jogo' || T.modo !== 'mat' || (d.q | 0) !== T.qi) return;
+        var vp = d.peer ? String(d.peer) : null, jn = vp ? T.jog.filter(function(j){ return j.peer === vp; })[0] : null;
+        if (jn){ T.pts[vp] = (T.pts[vp] | 0) + 1; T.ult[vp] = T.qi; T.msg = (vp === souPeer() ? 'Você' : jn.n) + ' acertou primeiro a pergunta ' + (T.qi + 1) + '!'; if (vp === souPeer()) notas([523, 659, 784, 1047], .07, 'square', .05); else notas([300, 220], .08, 'triangle', .04); }
+        else T.msg = 'Ninguém acertou a pergunta ' + (T.qi + 1) + '.';
+        T.qi++; T.decidida = null; respQ = -1;
+        if (ehHost()){ if (T.qi >= 3) terminaJogo(); else hostPergunta(); }
+        tRender();
+        return;
+      }
+      if (d.t === 'fim' && Array.isArray(d.rank)){ if (T.fase === 'fim') return; clearTimeout(tQ);
         T.rank = d.rank.map(function(r){ return { peer: String(r.peer), n: lim(r.n), p: r.p | 0 }; }); T.fase = 'fim'; clearInterval(tTick);
         var eu = souPeer(), pos = T.rank.findIndex(function(r){ return r.peer === eu; }), ganhou = null;
         if (pos === 0 && T.premio.p1) ganhou = T.premio.p1; else if (pos === 1 && T.premio.p2) ganhou = T.premio.p2;
@@ -2712,6 +2756,15 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         pres({ pr: null, v: null, p: null, sai: null }); notas(ganhou ? [523, 659, 784, 1047, 1319] : [392, 330], .12, 'square', .06);
         tRender(); setTimeout(function(){ if (T && T.fase === 'fim') lado(false); }, 8000);
       }
+    }
+    function hostPergunta(){
+      clearTimeout(tQ); var q = T.qi;
+      tQ = setTimeout(function(){ if (T && T.fase === 'jogo' && T.qi === q && T.decidida !== q){ T.decidida = q; room.emit('torneio', { t: 'venceu', id: T.id, q: q, peer: null }).catch(function(){}); } }, 20000);
+    }
+    function terminaJogo(){
+      if (!T || T.fase !== 'jogo' || !ehHost()) return; clearTimeout(tQ); clearTimeout(tTimer);
+      var rank = rankJogo().filter(function(o){ return !o.p.presence.sai; }).map(function(o){ return { peer: o.p.peer, n: lim(o.p.presence.n), p: o.pts }; });
+      room.emit('torneio', { t: 'fim', id: T.id, rank: rank.slice(0, 16) }).catch(function(){});
     }
     function saiuDoTorneio(peerId, n){
       if (!T || avisados[peerId]) return;

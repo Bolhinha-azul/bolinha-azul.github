@@ -3409,7 +3409,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       setTimeout(function(){ pres({ gl: null }); notas([523, 392], .08, 'square', .04); }, ms);
     }
     function soprar(){
-      var n = performance.now(); if (equip !== 'noel' || n < sopCd || morto || parado() || owner || !mundo) return;
+      var n = performance.now(); if (equip !== 'noel' || n < sopCd || morto || parado() || !mundo) return;
       sopCd = n + 4500; var alvo = null, melhor = 1e9, myx = eu.x * MW;
       viewers().forEach(function(p){
         if (p.isMe && p.sameTab) return; var pr = p.presence; if (pr.m !== 1 || pr.dead === 1 || pr.gl === 1) return;
@@ -3419,7 +3419,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       if (conectado()) room.emit('torneio', { t: 'ev_sopro', to: alvo, f: eu.dir === -1 ? -1 : 1 }).catch(function(){});
     }
     function evMundoFrame(){
-      if (!bSopro) return; var on = equip === 'noel' && !owner; bSopro.hidden = !on; if (on) bSopro.style.opacity = performance.now() < sopCd ? .4 : 1;
+      if (!bSopro) return; var on = equip === 'noel'; bSopro.hidden = !on; if (on) bSopro.style.opacity = performance.now() < sopCd ? .4 : 1;
     }
     function evFumaca(x, y){
       if (!cam) return; var d = el('div', 'puff'); d.style.left = (x - 45) + 'px'; d.style.bottom = (62 + y) + 'px'; cam.appendChild(d);

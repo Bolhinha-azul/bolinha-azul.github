@@ -2986,6 +2986,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       var bl = el('button', '', '◀'), br = el('button', '', '▶'), bj = el('button', '', '⤒'), bc = el('button', '', '🏃'); seg(bl, 'l'); seg(br, 'r'); seg(bj, 'j');
       bc.addEventListener('click', function(){ corrida = !corrida; bc.style.background = corrida ? '#ffe9a8' : ''; });
       cl.appendChild(bl); cl.appendChild(br); cl.appendChild(bc); cr.appendChild(bj);
+      if (equip === 'adm'){ var bf0 = el('button', '', '🪽'); bf0.title = 'Voar'; bf0.addEventListener('click', function(){ voando = !voando; bf0.style.background = voando ? '#ffd0d3' : ''; }); cr.appendChild(bf0); }
       if (equip === 'admc' && owner){ var bf = el('button', '', '🪽'); bf.addEventListener('click', function(){ voando = !voando; bf.style.background = voando ? '#bff0ff' : ''; }); cr.appendChild(bf);
         var bm = el('button', '', '☄️'); bm.title = 'Meteoros'; bm.addEventListener('click', function(){ anima('meteoros_dano'); }); cr.appendChild(bm);
         var bq = el('button', '', '🌋'); bq.title = 'Terremoto'; bq.addEventListener('click', function(){ anima('terremoto'); }); cr.appendChild(bq); }
@@ -3006,7 +3007,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         var dx = (morto || parado()) ? 0 : (teclas.l || teclas.ArrowLeft || teclas.a ? -1 : 0) + (teclas.r || teclas.ArrowRight || teclas.d ? 1 : 0), correr = corrida || teclas.Shift;
         if (evEmp && performance.now() < evEmp.ate) eu.x += evEmp.f * 520 * dt / MW;
         eu.x = Math.max(.012, Math.min(.985, eu.x + dx * dt * (correr ? 520 : 240) / MW)); if (dx) eu.dir = dx;
-        var sobe = !morto && !parado() && (teclas.j || teclas.ArrowUp || teclas.w || teclas[' ']), fly = voando && equip === 'admc';
+        var sobe = !morto && !parado() && (teclas.j || teclas.ArrowUp || teclas.w || teclas[' ']), fly = voando && (equip === 'admc' || equip === 'adm');
         if (fly){ eu.vy = sobe ? 380 : (teclas.ArrowDown || teclas.s) ? -380 : 0; eu.y = Math.max(0, Math.min(H - ch - 140, eu.y + eu.vy * dt)); }
         else { if (eu.y <= 0 && sobe) eu.vy = 640; eu.vy -= 1700 * dt; eu.y += eu.vy * dt; if (eu.y < 0){ eu.y = 0; eu.vy = 0; } }
         eu.st = morto ? 'idle' : fly ? 'voar' : eu.y > 1 ? (eu.vy > 0 ? 'sobe' : 'cai') : dx ? (correr ? 'correr' : 'andar') : 'idle';
@@ -3061,7 +3062,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       if (!mundo) return; tremeAte = performance.now() + 4000; mundo.classList.add('terra');
       var iv = setInterval(function(){ notas([48 + Math.random() * 30], .18, 'sawtooth', .09); }, 160);
       setTimeout(function(){ clearInterval(iv); if (mundo) mundo.classList.remove('terra'); }, 4000);
-      setTimeout(function(){ if (eu && eu.y <= 1 && !(voando && equip === 'admc')) dano(10); }, 700);
+      setTimeout(function(){ if (eu && eu.y <= 1 && !(voando && (equip === 'admc' || equip === 'adm'))) dano(10); }, 700);
     }
     function tick(W, H, ch, now){
       if (!metC) return; if (metC.width !== W || metC.height !== H){ metC.width = W; metC.height = H; }

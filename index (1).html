@@ -2876,7 +2876,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         var cx = MW / 2, mo = function(l, w, h, cor, z){ var d = el('div', 'monte'); d.style.cssText = 'left:' + l + 'px;width:' + w + 'px;height:' + Math.round(h * k) + 'px;background:' + cor + ';z-index:' + z; cam.appendChild(d); };
         mo(cx - 380, 200, 24, '#eef5ff', 2); mo(cx + 190, 220, 28, '#eef5ff', 2); mo(cx - 300, 600, 46, 'linear-gradient(#fff,#dbe9fb)', 2);
         dec(cam, svgs('presente', 133 * k), cx - 70 * k, 60 + 30 * k, 3).className += ' presente';
-        placa(cam, '🎁 Dia 20 e 25 · 15:00…', cx - 330, k).style.bottom = Math.round(60 + 36 * k + 36) + 'px';
+        placa(cam, '🎁 Dia 20 e 25 · 15:00…', cx - 250, k).style.bottom = Math.round(60 + 12 * k + 42) + 'px';
         var bx = el('div', 'neve'); bx.style.cssText = 'left:' + (cx - 250) + 'px;bottom:' + Math.round(60 + 20 * k) + 'px;height:' + Math.round(260 * k) + 'px;--alt:' + Math.round(250 * k) + 'px';
         for (var q = 0; q < 64; q++){ var fl = el('i'), rr = 3.5 + Math.random() * 4.5; fl.style.cssText = 'left:' + (Math.random() * 100) + '%;width:' + rr + 'px;height:' + rr + 'px;--dx:' + Math.round(Math.random() * 60 - 20) + 'px;animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 6) + 's'; bx.appendChild(fl); }
         cam.appendChild(bx);

@@ -3064,16 +3064,26 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     });
     document.addEventListener('keyup', function(e){ teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
     var mq = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 520px)') : null;
-    function aoGirar(){
-      if (!entrou) return;
-      if (mq.matches) mundoAbrir(true); else if (mundo && mundoAuto) mundoFecha();
+    function deitado(){
+      try {
+        var sw = screen.width, sh = screen.height; if (!sw || !sh) return !!(mq && mq.matches);
+        if (Math.min(sw, sh) > 520) return false;
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent)){ var o = screen.orientation; if (o && o.type) return o.type.indexOf('landscape') === 0; }
+        return sw > sh;
+      } catch(e){ return !!(mq && mq.matches); }
     }
-    if (mq){ if (mq.addEventListener) mq.addEventListener('change', aoGirar); else if (mq.addListener) mq.addListener(aoGirar); }
+    var ultDeitado = null;
+    function aoGirar(){
+      if (!entrou) return; var d = deitado(); if (d === ultDeitado) return; ultDeitado = d;
+      if (d) mundoAbrir(true); else if (mundo && mundoAuto) mundoFecha();
+    }
+    window.addEventListener('orientationchange', function(){ setTimeout(aoGirar, 250); });
+    try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function(){ setTimeout(aoGirar, 250); }); } catch(e){}
 
     /* ---------- início ---------- */
     try { nome = lim(localStorage.getItem('bq_nome') || ''); } catch(e){}
     if (nome) entrou = true; else perguntaNome();
-    setTimeout(function(){ if (mq && mq.matches) aoGirar(); }, 900);
+    setTimeout(aoGirar, 900);
     (async function(){
       if (!C || !C.use) return;
       try { user = await C.use('user'); } catch(e){}

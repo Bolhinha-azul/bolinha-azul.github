@@ -3176,7 +3176,13 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     function souNoel(m){ if (m.sameTab) return equip === 'noel'; var p = viewers().filter(function(x){ return x.peer === m.peer; })[0]; return !!p && p.presence.s === 'noel'; }
     function parado(){ var t = performance.now(); return t < evGelo || t < evStun; }
     function avDe(peer){ if (!peer) return null; if (peer === souPeer()) return av._eu || null; return av[peer] || null; }
-    function evFase(){ if (!EV) return ''; if (EV.dia !== 20) return 'dia25'; var dt = Date.now() - EV.ini; return dt < 300000 ? 'monta' : dt < 308000 ? 'espera' : 'fim'; }
+    function evFase(){ if (!EV) return ''; if (EV.dia !== 20) return 'dia25'; if (EV.fimT) return Date.now() - EV.fimT < 3000 ? 'espera' : 'fim'; var dt = Date.now() - EV.ini; return dt < 300000 ? 'monta' : dt < 308000 ? 'espera' : 'fim'; }
+    var evFimIni = 0;
+    function evContagem(){
+      var n = 0, ok = 0; viewers().forEach(function(p){ if (p.isMe && p.sameTab) return; var e = p.presence && p.presence.ev; if (e){ n++; if (e === 2) ok++; } });
+      if (EV && (!owner || EV.teste)){ n++; if (EV.pronto) ok++; }
+      return { n: n, ok: ok };
+    }
     function evTotal(){ return EV.bolas[0] + EV.bolas[1] + EV.bolas[2]; }
     function evNota(){ var t = 0, i; for (i = 0; i < 3; i++) t += Math.min(100, Math.abs(EV.bolas[i] - EV_IDEAL[i]) / EV_IDEAL[i] * 100); return Math.max(0, 100 - t / 3); }
     function evSalva(){ if (!EV || EV.teste) return; try { localStorage.setItem('bq_ev', JSON.stringify({ ini: EV.ini, bolas: EV.bolas, deco: EV.deco, env: EV.env })); } catch(e){} }
@@ -3190,12 +3196,13 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       evChip.addEventListener('click', function(){ audio(); evAbre(); }); document.body.appendChild(evChip);
     }
     function evFechaTudo(){
+      if (EV && !owner && !EV.teste) pres({ ev: null });
       if (evUI){ evUI.remove(); evUI = null; } if (evChip){ evChip.remove(); evChip = null; } if (evNeva){ evNeva.remove(); evNeva = null; } EV = null; evR = null;
     }
     function evEncerra(){ var t = EV && EV.dia; evFechaTudo(); evTeste = null; if (t) toast(t === 20 ? 'O evento do boneco de neve acabou. ⛄' : 'O evento de Natal acabou. 🎄'); }
     function evComeca(inf){
       evFechaTudo();
-      EV = { dia: inf.dia, ini: inf.ini, teste: !!inf.teste, bolas: [0, 0, 0], deco: { chapeu: 'cartola', nariz: 'cenoura', cachecol: 'vermelho', botoes: 'pretos', bracos: 'galhos' }, sel: 0, env: false, res: null, ganhou: false, seg: null, faseUi: '', pegou: false };
+      EV = { dia: inf.dia, ini: inf.ini, teste: !!inf.teste, bolas: [0, 0, 0], deco: { chapeu: 'cartola', nariz: 'cenoura', cachecol: 'vermelho', botoes: 'pretos', bracos: 'galhos' }, sel: 0, env: false, res: null, ganhou: false, seg: null, faseUi: '', pegou: false, pronto: false, fimT: 0, fimTc: 0 };
       evSc = {};
       if (!EV.teste){
         try {
@@ -3203,10 +3210,12 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
           if (o && o.ini === EV.ini && Array.isArray(o.bolas)){
             EV.bolas = [0, 1, 2].map(function(i){ var v = +o.bolas[i]; return v >= 0 && v <= EV_MAX ? v : 0; });
             EV_OPC.forEach(function(g){ var v = o.deco && o.deco[g[0]]; if (g[2].some(function(x){ return x[0] === v; })) EV.deco[g[0]] = v; });
-            EV.env = !!o.env;
+            EV.env = !!o.env; EV.pronto = EV.env;
           }
         } catch(e){}
       }
+      if (EV.dia === 25 && desbl.noel) EV.pronto = true;
+      if (!owner && !EV.teste) pres({ ev: EV.pronto ? 2 : 1 });
       evNevaLiga(); evChipLiga();
       var msg = EV.dia === 20 ? '⛄ Começou o evento do boneco de neve!' : '🎄 Feliz Natal! Pegue a skin do Papai Noel!';
       notif(msg); notas([523, 659, 784, 1047], .1, 'triangle', .05);
@@ -3216,22 +3225,28 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       var inf = evInfo();
       if (!inf){ if (EV) evEncerra(); return; }
       if (!entrou) return;
+      if (evFimIni === inf.ini && !EV) return;
       if (!EV || EV.ini !== inf.ini || EV.dia !== inf.dia) evComeca(inf);
       evAtualiza();
     }
     function evAtualiza(){
       if (!EV) return; var dt = Date.now() - EV.ini, fase = evFase(), txt = '', tt = '';
       if (EV.dia === 20){
+        if (!EV.fimT && fase === 'monta' && (EV.pronto || (owner && !EV.teste))){ var c0 = evContagem(); if (c0.n > 0 && c0.n === c0.ok){ EV.fimTc = EV.fimTc || Date.now(); if (Date.now() - EV.fimTc > 1500) EV.fimT = Date.now(); } else EV.fimTc = 0; fase = evFase(); }
         if (fase !== 'monta' && !EV.env) evEnvia();
         if (fase === 'fim' && !EV.res) evResultado();
-        txt = fase === 'monta' ? '⛄ Evento! ' + evMmss(300000 - dt) : fase === 'espera' ? '⛄ Contando…' : '🏆 Resultado'; tt = fase === 'monta' ? evMmss(300000 - dt) : '';
-      } else { var rest = 1800000 - dt; txt = rest > 0 ? '🎄 Skin do Papai Noel! ' + evMmss(rest) : '🎄 Evento terminou'; tt = rest > 0 ? evMmss(rest) : ''; }
+        txt = fase === 'monta' ? (EV.pronto ? '⛄ Esperando todos… ' : '⛄ Evento! ') + evMmss(300000 - dt) : fase === 'espera' ? '⛄ Contando…' : '🏆 Resultado'; tt = fase === 'monta' ? evMmss(300000 - dt) : '';
+      } else {
+        if (!EV.fimT){ var c1 = evContagem(); if ((EV.pronto || (owner && !EV.teste)) && c1.n > 0 && c1.n === c1.ok){ EV.fimTc = EV.fimTc || Date.now(); if (Date.now() - EV.fimTc > 1500){ EV.fimT = Date.now(); toast('🎄 Todo mundo já pegou a skin! O evento vai acabar.'); } } else EV.fimTc = 0; }
+        if (EV.fimT && Date.now() - EV.fimT > 12000){ evFimIni = EV.ini; evEncerra(); return; }
+        var rest = EV.fimT ? 0 : 1800000 - dt; txt = EV.fimT ? '🎄 Todo mundo pegou!' : rest > 0 ? '🎄 Skin do Papai Noel! ' + evMmss(rest) : '🎄 Evento terminou'; tt = rest > 0 ? evMmss(rest) : ''; }
+      if (evR && evR.st && EV){ var c2 = evContagem(); evR.st.textContent = c2.n > 1 || EV.pronto ? (EV.dia === 20 ? 'Já terminaram: ' : 'Já pegaram: ') + c2.ok + ' de ' + c2.n : ''; }
       if (evChip) evChip.textContent = txt;
       var te = evUI && $('#evTempo'); if (te) te.textContent = tt;
       if (evUI && EV.dia === 20 && EV.faseUi !== fase){ EV.faseUi = fase; evFaseUi(fase); }
     }
     function evEnvia(){
-      EV.env = true; evSalva(); if (evTotal() <= 0) return;
+      EV.env = true; EV.pronto = true; if (!owner && !EV.teste) pres({ ev: 2 }); evSalva(); if (evTotal() <= 0) return;
       var p = Math.round(evNota() * 100), id = souPeer() || '_eu';
       if (EV.teste || !owner) evSc[id] = { n: nome || 'Você', p: p };
       if (!EV.teste && !owner && conectado()) room.emit('torneio', { t: 'ev_nota', ini: EV.ini, n: lim(nome), p: p }).catch(function(){});
@@ -3317,6 +3332,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       evR.fill.style.width = Math.min(100, v / (id * 1.6) * 100) + '%'; evR.tick.style.left = (100 / 1.6) + '%';
       var df = v - id; evR.dif.textContent = v <= 0 ? 'Segure o botão pra começar' : Math.abs(df) < .05 ? '✅ PERFEITO!' : (df > 0 ? '⬆ passou ' : '⬇ falta ') + evFmt(Math.abs(df)) + ' cm';
       evR.dif.style.color = Math.abs(df) < .5 && v > 0 ? '#12a150' : '#10203a';
+      evR.seg.disabled = EV.pronto; evR.tm.disabled = EV.pronto; if (EV.pronto) evR.tm.textContent = '✅ Enviado! Esperando os outros…';
       evR.nota.textContent = evTotal() > 0 ? 'Perfeição agora: ' + evFmt(evNota()) + '%' : 'Perfeição: —';
     }
     function evHold(){
@@ -3339,16 +3355,23 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       var ga = el('div', 'evGauge'); evR.fill = el('i'); evR.tick = el('u'); ga.appendChild(evR.fill); ga.appendChild(evR.tick); pB.appendChild(ga);
       var sg = el('button', 'evSeg', 'SEGURE PARA ROLAR ⛄'); sg.type = 'button'; evR.seg = sg; pB.appendChild(sg);
       sg.addEventListener('pointerdown', function(e){
-        e.preventDefault(); if (!EV || evFase() !== 'monta' || EV.seg) return; audio();
+        e.preventDefault(); if (!EV || EV.pronto || evFase() !== 'monta' || EV.seg) return; audio();
         try { sg.setPointerCapture(e.pointerId); } catch(x){} EV.seg = { t0: performance.now(), b0: EV.bolas[EV.sel] }; sg.classList.add('seg'); try { if (navigator.vibrate) navigator.vibrate(12); } catch(x){} evHold();
       });
       function solta(){ if (!EV || !EV.seg) return; EV.seg = null; sg.classList.remove('seg'); evSalva(); evAtualizaUi(); }
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(n){ sg.addEventListener(n, solta); }); sg.addEventListener('contextmenu', function(e){ e.preventDefault(); });
       var ln = el('div', 'lin'), rf = el('button', '', '↺ Refazer esta bola'), px = el('button', '', 'Próxima bola ➜'); rf.type = px.type = 'button';
-      rf.addEventListener('click', function(){ if (EV.seg || evFase() !== 'monta') return; EV.bolas[EV.sel] = 0; evSalva(); evAtualizaUi(); });
+      rf.addEventListener('click', function(){ if (EV.seg || EV.pronto || evFase() !== 'monta') return; EV.bolas[EV.sel] = 0; evSalva(); evAtualizaUi(); });
       px.addEventListener('click', function(){ if (EV.seg) return; EV.sel = Math.min(2, EV.sel + 1); evAtualizaUi(); });
       ln.appendChild(rf); ln.appendChild(px); pB.appendChild(ln);
+      var tm = el('button', 'cheio', '✅ Terminei!'), armado = 0; tm.type = 'button'; tm.style.cssText = 'width:100%;margin-top:8px'; evR.tm = tm;
+      tm.addEventListener('click', function(){
+        if (EV.pronto || evFase() !== 'monta') return; if (evTotal() <= 0){ toast('Faça pelo menos uma bola antes!'); return; }
+        if (!armado){ armado = 1; tm.textContent = 'Toque de novo pra confirmar'; setTimeout(function(){ armado = 0; if (!EV || !EV.pronto) tm.textContent = '✅ Terminei!'; }, 3000); return; }
+        EV.seg = null; evEnvia(); evAtualizaUi(); evAtualiza();
+      }); pB.appendChild(tm);
       pB.appendChild(el('p', 'peq', 'Segure o botão: a bola cresce. Solte no tamanho certo! A linha vermelha é o ideal. 100% = perfeito. O dourado tracejado mostra o boneco perfeito.'));
+      evR.st = el('p', 'peq'); evR.st.style.textAlign = 'center'; ct.appendChild(evR.st);
       evR.nota = el('p'); evR.nota.style.cssText = 'font-weight:800;text-align:center;margin:8px 0 0;font-size:17px'; ct.appendChild(evR.nota);
       /* enfeites */
       EV_OPC.forEach(function(g){
@@ -3377,7 +3400,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       var fx = el('button', '', 'Fechar'); fx.type = 'button'; fx.style.cssText = 'width:100%;margin-top:8px'; fx.addEventListener('click', evFechaUi); f.appendChild(fx);
     }
     function evUi25(main){
-      evR = {}; var pv = el('div', 'evPrev'); var g = el('div'); g.innerHTML = evGiftSvg(); g.firstChild.style.cssText = 'width:100%;height:100%;max-height:100%'; pv.appendChild(g.firstChild); main.appendChild(pv);
+      evR = {}; evR.st = el('p', 'peq'); var pv = el('div', 'evPrev'); var g = el('div'); g.innerHTML = evGiftSvg(); g.firstChild.style.cssText = 'width:100%;height:100%;max-height:100%'; pv.appendChild(g.firstChild); main.appendChild(pv);
       var ct = el('div', 'evCtl'); main.appendChild(ct);
       ct.appendChild(el('h2', '', '🎄 Feliz Natal!'));
       ct.appendChild(el('p', '', 'Caiu neve! O presente do meio do mapa tem a skin do Papai Noel. Cada pessoa abre o seu.'));
@@ -3385,10 +3408,10 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       b.addEventListener('click', function(){
         if (b.dataset.eq){ skinAplicar('noel'); evFechaUi(); return; }
         if (!EV || Date.now() - EV.ini > 1800000){ toast('O presente já foi embora. 🎁'); return; }
-        b.disabled = true; if (!desbl.noel){ desbloquear('noel'); salvar(); }
+        b.disabled = true; if (!desbl.noel){ desbloquear('noel'); salvar(); } EV.pronto = true; if (!owner && !EV.teste) pres({ ev: 2 });
         evPresente(function(){ b.textContent = '🎅 Equipar skin do Papai Noel'; b.dataset.eq = '1'; b.disabled = false; });
       }); ct.appendChild(b);
-      ct.appendChild(el('p', 'peq', 'O presente fica 30 minutos. Depois do evento a skin continua sua.'));
+      ct.appendChild(el('p', 'peq', 'O presente fica 30 minutos ou até todo mundo pegar. Depois do evento a skin continua sua.')); ct.appendChild(evR.st);
       var fx = el('button', '', 'Fechar'); fx.type = 'button'; fx.style.cssText = 'width:100%;margin-top:8px'; fx.addEventListener('click', evFechaUi); ct.appendChild(fx);
     }
     function evAbre(){

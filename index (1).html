@@ -2330,7 +2330,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     var C = window.claude, room = null, user = null, db = null;
     var owner = false, uid = null, nome = '', modoConta = 'convidado', entrou = false;
     var T = null, avisados = {}, nomes = {}, animMeteoros = false;
-    var CUSTOM = [ ['natal','Bolinha natalina ⛄️'], ['sorri','Bolinha sorridente 😁'], ['fla','Flamenguista feliz!'], ['medica','Bolinha médica'], ['bilu','Bilu ⭐️'], ['tv','TV 📺'] ];
+    var CUSTOM = [ ['natal','Bolinha natalina ⛄️'], ['sorri','Bolinha sorridente 😁'], ['fla','Flamenguista feliz!'], ['medica','Bolinha médica'], ['bilu','Bilu ⭐️'], ['tv','TV 📺'], ['noel','Papai Noel 🎅'] ];
     function el(tag, cls, t){ var e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function lim(t){ return String(t == null ? '' : t).replace(/[\u0000-\u001f]/g, ' ').slice(0, 20); }
     function nomeSkin(id){ if (id === 'admc') return 'Skin adm creator 💠'; var r = SKINS.filter(function(s){ return s.id === id; })[0]; return r ? r.nome : id; }
@@ -2521,7 +2521,6 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         [['20', 'Testar dia 20 ⛄', 0], ['20r', 'Dia 20: últimos 30s', 270000], ['25', 'Testar dia 25 🎄', 0]].forEach(function(a){
           var b = el('button', '', a[1]); b.addEventListener('click', function(){ fecharPainel(); evTeste = { dia: a[0] === '25' ? 25 : 20, ini: Date.now() - a[2], teste: true }; evLoop(); }); l4.appendChild(b);
         });
-        var ba = el('button', '', 'Liberar ataques 10 min'); ba.disabled = !conectado(); ba.addEventListener('click', function(){ fecharPainel(); room.emit('torneio', { t: 'ev_atq', min: 10 }).catch(function(){ toast('Não consegui liberar.'); }); }); l4.appendChild(ba);
         var bp = el('button', '', 'Parar teste'); bp.addEventListener('click', function(){ fecharPainel(); if (evTeste){ evEncerra(); } }); l4.appendChild(bp);
         box.appendChild(l4);
       }
@@ -3172,8 +3171,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       for (i = 0; i < dias.length; i++){ ini = Date.UTC(2026, 11, dias[i], 18, 0, 0); dt = Date.now() - ini; if (dt >= 0 && dt < 36 * 60000) return { dia: dias[i], ini: ini, teste: false }; }
       return null;
     }
-    var evAtqAte = 0;
-    function atqAtivo(){ return !!evInfo() || Date.now() < evAtqAte; }
+    function souNoel(m){ if (m.sameTab) return equip === 'noel'; var p = viewers().filter(function(x){ return x.peer === m.peer; })[0]; return !!p && p.presence.s === 'noel'; }
     function parado(){ var t = performance.now(); return t < evGelo || t < evStun; }
     function avDe(peer){ if (!peer) return null; if (peer === souPeer()) return av._eu || null; return av[peer] || null; }
     function evFase(){ if (!EV) return ''; if (EV.dia !== 20) return 'dia25'; var dt = Date.now() - EV.ini; return dt < 300000 ? 'monta' : dt < 308000 ? 'espera' : 'fim'; }
@@ -3209,7 +3207,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       }
       evNevaLiga(); evChipLiga();
       var msg = EV.dia === 20 ? '⛄ Começou o evento do boneco de neve!' : '🎄 Feliz Natal! Pegue a skin do Papai Noel!';
-      notif(msg); toast('🥶 Sopro congelante liberado no Modo ON!'); notas([523, 659, 784, 1047], .1, 'triangle', .05);
+      notif(msg); notas([523, 659, 784, 1047], .1, 'triangle', .05);
       evAbre();
     }
     function evLoop(){
@@ -3411,7 +3409,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       setTimeout(function(){ pres({ gl: null }); notas([523, 392], .08, 'square', .04); }, ms);
     }
     function soprar(){
-      var n = performance.now(); if (!atqAtivo() || n < sopCd || morto || parado() || owner || !mundo) return;
+      var n = performance.now(); if (equip !== 'noel' || n < sopCd || morto || parado() || owner || !mundo) return;
       sopCd = n + 4500; var alvo = null, melhor = 1e9, myx = eu.x * MW;
       viewers().forEach(function(p){
         if (p.isMe && p.sameTab) return; var pr = p.presence; if (pr.m !== 1 || pr.dead === 1 || pr.gl === 1) return;
@@ -3421,7 +3419,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       if (conectado()) room.emit('torneio', { t: 'ev_sopro', to: alvo, f: eu.dir === -1 ? -1 : 1 }).catch(function(){});
     }
     function evMundoFrame(){
-      if (!bSopro) return; var on = atqAtivo() && !owner; bSopro.hidden = !on; if (on) bSopro.style.opacity = performance.now() < sopCd ? .4 : 1;
+      if (!bSopro) return; var on = equip === 'noel' && !owner; bSopro.hidden = !on; if (on) bSopro.style.opacity = performance.now() < sopCd ? .4 : 1;
     }
     function evFumaca(x, y){
       if (!cam) return; var d = el('div', 'puff'); d.style.left = (x - 45) + 'px'; d.style.bottom = (62 + y) + 'px'; cam.appendChild(d);
@@ -3466,19 +3464,14 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
         if (!EV || EV.dia !== 20 || EV.teste || d.ini !== EV.ini || m.sameTab) return;
         evSc[m.peer] = { n: lim(d.n) || 'Convidado', p: Math.max(0, Math.min(10000, d.p | 0)) }; return;
       }
-      if (d.t === 'ev_atq'){
-        var snd = viewers().filter(function(p){ return p.peer === m.peer; })[0];
-        if (!((m.isMe && owner) || (snd && snd.presence.s === 'admc'))) return;
-        evAtqAte = Date.now() + Math.min(30, Math.max(1, d.min | 0 || 10)) * 60000; toast('🥶 Sopro congelante liberado por ' + (d.min | 0 || 10) + ' min (teste)!'); return;
-      }
       if (d.t === 'ev_pres'){ mapaPresente(lim(d.n) || 'Alguém'); return; }
       if (d.t === 'ev_sopro'){
-        if (!mundo || !atqAtivo()) return; var f = d.f === -1 ? -1 : 1, a = avDe(m.peer); if (a) evFrost(a, f);
+        if (!mundo || !souNoel(m)) return; var f = d.f === -1 ? -1 : 1, a = avDe(m.peer); if (a) evFrost(a, f);
         if (d.to && d.to === souPeer() && !m.sameTab){ if (owner){ if (!evContraOn){ evContraOn = true; setTimeout(function(){ evContraOn = false; }, 3500); room.emit('torneio', { t: 'ev_contra', a: m.peer, f: f }).catch(function(){}); } } else evCongela(3200); }
         return;
       }
       if (d.t === 'ev_contra'){
-        if (!mundo || !atqAtivo()) return; var f2 = d.f === -1 ? -1 : 1, atq = String(d.a || ''), ow = avDe(m.peer); if (!ow) return;
+        if (!mundo) return; var f2 = d.f === -1 ? -1 : 1, atq = String(d.a || ''), ow = avDe(m.peer); if (!ow) return;
         evSeq(ow, avDe(atq), atq, !!m.sameTab, f2);
       }
     }

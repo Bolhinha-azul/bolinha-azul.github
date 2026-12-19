@@ -2373,6 +2373,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       '#mundo .pen{position:absolute;bottom:70px;z-index:0;background:linear-gradient(90deg,#5c544b,#7a7066 40%,#554d45);clip-path:polygon(0 22%,8% 10%,18% 16%,30% 5%,44% 11%,60% 2%,76% 9%,90% 4%,100% 14%,100% 100%,0 100%)}#mundo .cac{position:absolute;top:14%;bottom:0;background:repeating-linear-gradient(180deg,#f4fbffee 0 12px,#8fcfffcc 12px 30px,#d9f0ffee 30px 36px);box-shadow:inset 0 0 14px #3a8fd8aa;animation:cacW .5s linear infinite}@keyframes cacW{from{background-position:0 0}to{background-position:0 36px}}' +
       '#mundo .pool{position:absolute;bottom:0;height:74px;z-index:1;border-radius:18px 18px 0 0;background:linear-gradient(#6ec6ff,#2b86d6 55%,#1f6fb8);overflow:hidden}#mundo .pool::before{content:"";position:absolute;left:0;right:0;top:14px;height:3px;background:repeating-linear-gradient(90deg,#fff7 0 18px,#0000 18px 46px);animation:ondaW 2s linear infinite}@keyframes ondaW{to{background-position:46px 0}}' +
       '#mundo .nev{position:absolute;bottom:60px;width:110px;height:64px;border-radius:50%;z-index:6;pointer-events:none;background:radial-gradient(#ffffffcc,#fff0 70%);animation:nevW 1.6s ease-in-out infinite alternate}@keyframes nevW{from{transform:scale(1) translateY(0);opacity:.9}to{transform:scale(1.3) translateY(-14px);opacity:.5}}' +
+      '#mundo .monte{position:absolute;bottom:60px;border-radius:50% 50% 0 0;box-shadow:0 -2px 10px #fff8;pointer-events:none}#mundo .neve{position:absolute;width:500px;overflow:hidden;z-index:6;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 70%,transparent)}#mundo .neve i{position:absolute;top:0;border-radius:50%;background:#fff;box-shadow:0 0 5px #fffc;opacity:0;animation:caiW linear infinite}@keyframes caiW{from{transform:translate(0,-20px);opacity:0}12%{opacity:1}85%{opacity:1}to{transform:translate(var(--dx),var(--alt));opacity:0}}' +
       '#mundo .hora{position:absolute;right:calc(92px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:6px;align-items:center;background:#fffd;border-radius:10px;padding:6px 10px;font:700 13px system-ui,sans-serif;color:#16181f}#mundo .hora button{border:0;background:none;font-size:16px;padding:0;color:inherit}';
     document.head.appendChild(st);
 
@@ -2807,7 +2808,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       return { top: mixa(hexa(a[1]), hexa(b[1]), t), bot: mixa(hexa(a[2]), hexa(b[2]), t), esc: a[3] + (b[3] - a[3]) * t };
     }
     function fase(h){ if (h < 5) return ['🌌', 'Madrugada']; if (h < 6.5) return ['🌅', 'Amanhecer']; if (h < 12) return ['☀️', 'Dia']; if (h < 17.5) return ['🌤️', 'Tarde']; if (h < 19) return ['🌇', 'Entardecer']; return ['🌙', 'Noite']; }
-    var RZ = { redonda: [100, 140], pinho: [80, 150], palmeira: [120, 160], arbusto: [80, 44], pedra: [60, 36], cogumelo: [30, 30], mato: [24, 14], cerca: [80, 40], casa: [200, 150], flor: [20, 30] };
+    var RZ = { redonda: [100, 140], pinho: [80, 150], palmeira: [120, 160], arbusto: [80, 44], pedra: [60, 36], cogumelo: [30, 30], mato: [24, 14], cerca: [80, 40], casa: [200, 150], flor: [20, 30], presente: [200, 190] };
     var SV = {
       redonda: function(){ return '<rect x="44" y="80" width="12" height="60" rx="3" fill="#7a4e2a"/><circle cx="50" cy="52" r="38" fill="#3f9b4a"/><circle cx="28" cy="74" r="25" fill="#378a42"/><circle cx="72" cy="74" r="25" fill="#378a42"/><circle cx="40" cy="42" r="18" fill="#58b862" opacity=".7"/>'; },
       pinho: function(){ return '<rect x="34" y="118" width="12" height="32" fill="#6e4a22"/><polygon points="40,6 8,60 72,60" fill="#2f7d4a"/><polygon points="40,30 4,92 76,92" fill="#2a7142"/><polygon points="40,58 0,122 80,122" fill="#256439"/>'; },
@@ -2818,6 +2819,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       mato: function(){ return '<path d="M2 14L5 2 8 14M9 14L12 0 15 14M16 14L19 4 22 14" stroke="#4d9a40" stroke-width="2.4" fill="none"/>'; },
       cerca: function(){ return '<rect x="0" y="12" width="80" height="5" fill="#b98a50"/><rect x="0" y="26" width="80" height="5" fill="#b98a50"/><rect x="4" y="4" width="8" height="36" fill="#a97b45"/><rect x="36" y="4" width="8" height="36" fill="#a97b45"/><rect x="68" y="4" width="8" height="36" fill="#a97b45"/>'; },
       casa: function(){ return '<rect x="150" y="14" width="16" height="40" fill="#8a5a3a"/><rect x="20" y="70" width="160" height="80" fill="#e0b06e"/><polygon points="0,76 100,8 200,76" fill="#b5453a"/><rect x="85" y="96" width="34" height="54" rx="3" fill="#6e4a22"/><rect x="36" y="94" width="32" height="28" fill="#bfe6ff" stroke="#6e4a22" stroke-width="3"/><rect x="134" y="94" width="32" height="28" fill="#bfe6ff" stroke="#6e4a22" stroke-width="3"/><circle cx="112" cy="124" r="2.5" fill="#ffd34a"/>'; },
+      presente: function(){ return '<ellipse cx="100" cy="178" rx="84" ry="10" fill="#1a2a4a" opacity=".28"/><rect x="26" y="96" width="148" height="80" rx="6" fill="#d62834"/><rect x="26" y="96" width="74" height="80" rx="6" fill="#ee5058"/><rect x="18" y="74" width="164" height="30" rx="6" fill="#e43640" stroke="#a01828" stroke-width="2"/><rect x="86" y="74" width="28" height="102" fill="#ffd65a"/><ellipse cx="72" cy="58" rx="34" ry="22" fill="#ffd65a" stroke="#dea628" stroke-width="2"/><ellipse cx="128" cy="58" rx="34" ry="22" fill="#ffd65a" stroke="#dea628" stroke-width="2"/><ellipse cx="72" cy="58" rx="16" ry="10" fill="#ffec96"/><ellipse cx="128" cy="58" rx="16" ry="10" fill="#ffec96"/><circle cx="100" cy="68" r="14" fill="#ffd65a" stroke="#dea628" stroke-width="2"/>'; },
       flor: function(c){ return '<rect x="9" y="12" width="2" height="18" fill="#3b8a3a"/><circle cx="10" cy="9" r="6" fill="' + c + '"/><circle cx="10" cy="9" r="2.4" fill="#ffe14d"/>'; }
     };
     function svgs(t, h, cor){ var d = RZ[t]; return '<svg viewBox="0 0 ' + d[0] + ' ' + d[1] + '" width="' + Math.round(h * d[0] / d[1]) + '" height="' + Math.round(h) + '">' + SV[t](cor) + '</svg>'; }
@@ -2850,10 +2852,11 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       cam = el('div', 'cam'); cam.style.width = MW + 'px';
       dec(cam, svgs('casa', 120 * k), 330, 64);
       [80, 160, 250, 540, 620].forEach(function(px){ dec(cam, svgs('cerca', 34 * k), px, 62); });
-      placa(cam, '🏡 Início', 30, k); placa(cam, '➡️ Cachoeira no final', 760, k); placa(cam, '⛰️ Metade do mapa', MW / 2 - 60, k); placa(cam, '🌊 Cachoeira →', MW - 1000, k);
+      placa(cam, '🏡 Início', 30, k); placa(cam, '➡️ Cachoeira no final', 760, k); placa(cam, '⛰️ Metade do mapa', MW / 2 - 620, k); placa(cam, '🌊 Cachoeira →', MW - 1000, k);
       for (x = 760; x < MW - 780; x += 130 + r() * 300){
-        t = r(); t = t < .36 ? 'redonda' : t < .62 ? 'pinho' : 'palmeira';
-        dec(cam, svgs(t, { redonda: 170, pinho: 190, palmeira: 210 }[t] * k * (.8 + r() * .5)), x, 64);
+        t = r(); t = t < .36 ? 'redonda' : t < .62 ? 'pinho' : 'palmeira'; var sz = (.8 + r() * .5);
+        if (x > MW / 2 - 440 && x < MW / 2 + 440) continue;
+        dec(cam, svgs(t, { redonda: 170, pinho: 190, palmeira: 210 }[t] * k * sz), x, 64);
       }
       for (x = 100, i = 0; x < MW - 300; x += 160 + r() * 320, i++) dec(cam, svgs('arbusto', 26 * k * (.8 + r() * .6)), x, i % 3 === 0 ? 50 : 62, i % 3 === 0 ? 9 : 1);
       var CF = ['#ff6b9a', '#ffd23f', '#ffffff', '#b27cff', '#ff8a3d'];
@@ -2869,6 +2872,15 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       for (i = 0; i < 5; i++){ var nv = el('div', 'nev'); nv.style.left = (MW - 410 + i * 40) + 'px'; nv.style.animationDelay = (-i * .4) + 's'; cam.appendChild(nv); }
       [MW - 610, MW - 530, MW - 90].forEach(function(px){ dec(cam, svgs('pedra', 30 * k), px, 54); });
       for (i = 0; i < 4; i++) dec(cam, svgs('palmeira', 200 * k * (.9 + r() * .3)), MW - 120 - i * 30, 64);
+      (function(){
+        var cx = MW / 2, mo = function(l, w, h, cor, z){ var d = el('div', 'monte'); d.style.cssText = 'left:' + l + 'px;width:' + w + 'px;height:' + Math.round(h * k) + 'px;background:' + cor + ';z-index:' + z; cam.appendChild(d); };
+        mo(cx - 380, 200, 24, '#eef5ff', 2); mo(cx + 190, 220, 28, '#eef5ff', 2); mo(cx - 300, 600, 46, 'linear-gradient(#fff,#dbe9fb)', 2);
+        dec(cam, svgs('presente', 133 * k), cx - 70 * k, 60 + 30 * k, 3).className += ' presente';
+        placa(cam, '🎁 Dia 20 e 25 · 15:00…', cx - 150, k).style.bottom = Math.round(60 + 175 * k) + 'px';
+        var bx = el('div', 'neve'); bx.style.cssText = 'left:' + (cx - 250) + 'px;bottom:' + Math.round(60 + 20 * k) + 'px;height:' + Math.round(260 * k) + 'px;--alt:' + Math.round(250 * k) + 'px';
+        for (var q = 0; q < 64; q++){ var fl = el('i'), rr = 3.5 + Math.random() * 4.5; fl.style.cssText = 'left:' + (Math.random() * 100) + '%;width:' + rr + 'px;height:' + rr + 'px;--dx:' + Math.round(Math.random() * 60 - 20) + 'px;animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 6) + 's'; bx.appendChild(fl); }
+        cam.appendChild(bx);
+      })();
       f.appendChild(cam);
       cena.noite = el('div', 'noite'); f.appendChild(cena.noite);
       cena.vags = el('div', 'cm'); for (i = 0; i < 16; i++){ var v = el('i', 'vag'); v.style.left = (r() * 100) + '%'; v.style.top = (45 + r() * 35) + '%'; v.style.animationDelay = (-r() * 5) + 's'; v.style.animationDuration = (3 + r() * 4) + 's'; cena.vags.appendChild(v); }

@@ -3464,7 +3464,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     }
     function gravTick(dt, dx, correr){
       var n = performance.now();
-      if (equip !== 'admc' || !owner || gravOn || n < gravCd || parado()){ if (!dx) gravAndou = 0; return; }
+      if (voando || equip !== 'admc' || !owner || gravOn || n < gravCd || parado()){ if (!dx || voando) gravAndou = 0; return; }
       if (dx){ gravAndou += dt * (correr ? 520 : 240); gravIdle = 0; } else { gravIdle += dt; if (gravIdle > .7) gravAndou = 0; }
       if (gravAndou >= 1500){ gravAndou = 0; gravOn = true; gravCd = Infinity; evStun = n + 7000;
         room.emit('torneio', { t: 'ev_grav' }).catch(function(){}); setTimeout(function(){ gravOn = false; }, 7300); }

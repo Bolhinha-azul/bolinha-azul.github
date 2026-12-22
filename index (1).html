@@ -3182,7 +3182,7 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     function evMmss(ms){ ms = Math.max(0, Math.ceil(ms / 1000)); return ('0' + Math.floor(ms / 60)).slice(-2) + ':' + ('0' + (ms % 60)).slice(-2); }
     function evInfo(){
       if (evTeste){ if (Date.now() - evTeste.ini > 36 * 60000){ evTeste = null; return null; } return evTeste; }
-      var dias = [20, 25], i, ini, dt;
+      var dias = [], i, ini, dt;
       for (i = 0; i < dias.length; i++){ ini = Date.UTC(2026, 11, dias[i], 18, 0, 0); dt = Date.now() - ini; if (dt >= 0 && dt < 36 * 60000) return { dia: dias[i], ini: ini, teste: false }; }
       return null;
     }
@@ -3552,6 +3552,69 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
       }
     }
     setInterval(evLoop, 1000); setTimeout(evLoop, 1200);
+
+    /* ---------- contagem pro Ano Novo + fogos ---------- */
+    var ANO = Date.UTC(2027, 0, 1, 3, 0, 0), anoChip = null, anoBig = null;
+    var stAno = document.createElement('style');
+    stAno.textContent = '#anoChip{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);background:#14123a;color:#ffe9a8;border:2px solid #ffd45c;border-radius:999px;padding:6px 14px;font:800 14px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none}' +
+      '#anoChip.m{top:calc(env(safe-area-inset-top,0px) + 50px)}' +
+      '#anoBig{position:fixed;z-index:71;left:0;right:0;top:34%;text-align:center;font:900 min(34vw,190px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 24px #ffd45c,0 6px 0 #c2790a;pointer-events:none;animation:anoPulso 1s ease-out}@keyframes anoPulso{from{transform:scale(1.6);opacity:.2}to{transform:scale(1);opacity:1}}' +
+      '#anoFeliz{position:fixed;z-index:71;left:0;right:0;top:30%;text-align:center;font:900 min(11vw,64px)/1.15 system-ui,sans-serif;color:#fff;text-shadow:0 0 22px #ffd45c,0 4px 0 #c2790a;pointer-events:none;animation:anoFeliz 1.2s cubic-bezier(.2,1.5,.4,1) both}@keyframes anoFeliz{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}' +
+      '#anoCv{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}';
+    document.head.appendChild(stAno);
+    function anoBoom(grande){
+      try { var c = audio(); if (!c) return; var t = c.currentTime, n = c.sampleRate * .5 | 0, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), i;
+        for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+        var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = grande ? 700 : 1200; g.gain.value = grande ? .5 : .3;
+        s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+        var o = c.createOscillator(), g2 = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .35); g2.gain.setValueAtTime(grande ? .35 : .2, t); g2.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + .45);
+      } catch(e){}
+    }
+    function anoFogos(){
+      if (anoFogos_on) return; anoFogos_on = true;
+      var cv = el('canvas'); cv.id = 'anoCv'; document.body.appendChild(cv); var x = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+      function ajusta(){ W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); } ajusta(); addEventListener('resize', ajusta);
+      var fel = el('div'); fel.id = 'anoFeliz'; fel.innerHTML = '🎆 FELIZ 2027! 🎆'; document.body.appendChild(fel);
+      var foguetes = [], fagulhas = [], t0 = performance.now(), ult = t0, prox = 0, COR = [0, 20, 45, 120, 190, 280, 320];
+      function lanca(cx){ foguetes.push({ x: cx != null ? cx : W * (.12 + Math.random() * .76), y: H + 10, vy: -(H * (.75 + Math.random() * .35)), alvo: H * (.14 + Math.random() * .34), h: COR[Math.random() * COR.length | 0] }); }
+      function explode(f){
+        var n = 70 + (Math.random() * 40 | 0), tipo = Math.random(), i, a, v, grande = Math.random() < .35; anoBoom(grande);
+        for (i = 0; i < n; i++){ a = i / n * Math.PI * 2; v = (tipo < .4 ? 1 : .35 + Math.random() * .65) * (150 + Math.random() * 130) * (grande ? 1.25 : 1);
+          fagulhas.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, h: tipo > .8 ? (f.h + (i % 2) * 150) % 360 : f.h, vida: 1, dec: .5 + Math.random() * .5 }); }
+      }
+      (function q(now){
+        var dt = Math.min(.05, (now - ult) / 1000); ult = now; var el_ = (now - t0) / 1000;
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+        if (el_ < 42){ prox -= dt; if (prox <= 0){ var k = el_ < 10 ? 2 : 1; for (var j = 0; j < k; j++) lanca(); prox = (el_ < 10 ? .28 : el_ < 28 ? .5 : .9) * (.6 + Math.random() * .8); } }
+        foguetes = foguetes.filter(function(f){ f.y += f.vy * dt; f.vy *= .985; x.fillStyle = 'hsl(' + f.h + ',100%,80%)'; x.fillRect(f.x - 1.5, f.y, 3, 10);
+          if (f.y <= f.alvo){ explode(f); return false; } return true; });
+        fagulhas = fagulhas.filter(function(p){ p.vy += 140 * dt; p.vx *= .985; p.vy *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= p.dec * dt; if (p.vida <= 0) return false;
+          x.fillStyle = 'hsla(' + p.h + ',100%,' + (55 + p.vida * 25) + '%,' + p.vida + ')'; x.beginPath(); x.arc(p.x, p.y, 2.2 * p.vida + .8, 0, 6.3); x.fill(); return true; });
+        if (el_ > 6 && fel && fel.parentNode && el_ > 14){ fel.style.transition = 'opacity 1.5s'; fel.style.opacity = 0; }
+        if (el_ < 48 || fagulhas.length || foguetes.length) requestAnimationFrame(q); else { cv.remove(); fel.remove(); removeEventListener('resize', ajusta); }
+        if (el_ >= 15.5 && fel.parentNode){ fel.remove(); }
+      })(performance.now());
+      lanca(W * .3); lanca(W * .7);
+    }
+    var anoFogos_on = false;
+    function anoLoop(){
+      var n = Date.now(), r = ANO - n, noMundo = !!mundo;
+      if (r < -86400000 * 1.0 || !entrou){ if (anoChip){ anoChip.remove(); anoChip = null; } return; }
+      if (!anoChip){ anoChip = el('div'); anoChip.id = 'anoChip'; document.body.appendChild(anoChip); }
+      anoChip.className = (document.getElementById('evChip') ? 'm' : '');
+      if (r > 0){
+        var rr = Math.ceil(r / 1000) * 1000, d = Math.floor(rr / 86400000), h = Math.floor(rr % 86400000 / 3600000), mi = Math.floor(rr % 3600000 / 60000), se = Math.floor(rr % 60000 / 1000), z = function(v){ return ('0' + v).slice(-2); };
+        anoChip.textContent = '🎆 Ano Novo em ' + (d ? d + 'd ' : '') + z(h) + ':' + z(mi) + ':' + z(se);
+        var sg = Math.ceil(r / 1000);
+        if (sg <= 10){ if (!anoBig || anoBig._n !== sg){ if (anoBig) anoBig.remove(); anoBig = el('div'); anoBig.id = 'anoBig'; anoBig._n = sg; anoBig.textContent = sg; document.body.appendChild(anoBig); notas([sg <= 3 ? 880 : 660], .12, 'square', .06); } }
+      } else {
+        anoChip.textContent = '🎉 Feliz 2027!';
+        if (anoBig){ anoBig.remove(); anoBig = null; }
+        if (r > -120000 && !anoFogos_on) anoFogos();
+      }
+    }
+    setInterval(anoLoop, 250);
+
 
 
     /* ---------- início ---------- */

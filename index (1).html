@@ -2511,7 +2511,6 @@ body.quieto #dvdBtn,body.quieto #dvdPainel{opacity:0;pointer-events:none}
     }
     if ((equip === 'adm' || equip === 'admc') && ONL && ONL.mat(n)) return;
     if (equip === 'medica' && /desenhos? nao (existem|existe|existiam)\b/.test(n)){ eggDvd(); return; }
-    if (equip === 'medica' && /\bperguntas?\b/.test(n)){ loreConta(); return; }
     if (equip === 'medica' && /\btv\b/.test(n)){ eggTv(); return; }
     if (/\bminigame\b/.test(n)){ eggMinigame(); return; }
     if (/\bsorridente\b/.test(n)){ eggSorri(); return; }
